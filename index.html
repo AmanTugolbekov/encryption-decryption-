@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encryption/Decryption Pipeline</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .mode-selector {
+            display: flex;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #3498db;
+        }
+        .mode-btn {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            background-color: #ecf0f1;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        .mode-btn.active {
+            background-color: #3498db;
+            color: white;
+            font-weight: bold;
+        }
+        .mode-btn:hover {
+            background-color: #d5dbdb;
+        }
+        .mode-btn.active:hover {
+            background-color: #2980b9;
+        }
+        .mode-content {
+            display: none;
+        }
+        .mode-content.active {
+            display: block;
+        }
+        .stage {
+            margin-bottom: 25px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+        .stage h3 {
+            margin-top: 0;
+            color: #2c3e50;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 5px;
+        }
+        .result-box {
+            background-color: #ecf0f1;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-family: monospace;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+        th {
+            background-color: #34495e;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        textarea {
+            height: 80px;
+            resize: vertical;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin: 10px 0;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .final-result {
+            background-color: #2ecc71;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        .key-result {
+            background-color: #f39c12;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        .error {
+            color: #e74c3c;
+            background-color: #fadbd8;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .info {
+            color: #3498db;
+            background-color: #d6eaf8;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .copy-btn {
+            background-color: #9b59b6;
+            width: auto;
+            padding: 8px 15px;
+            margin: 5px;
+            font-size: 14px;
+        }
+        .copy-btn:hover {
+            background-color: #8e44ad;
+        }
+        .key-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .key-option-btn {
+            flex: 1;
+            padding: 8px;
+            background-color: #ecf0f1;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .key-option-btn.active {
+            background-color: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Encryption/Decryption Pipeline</h1>
+        
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="switchMode('decrypt')">Decryption</button>
+            <button class="mode-btn" onclick="switchMode('encrypt')">Encryption</button>
+        </div>
+
+        <!-- DECRYPTION MODE -->
+        <div id="decrypt-mode" class="mode-content active">
+            <div class="input-group">
+                <label for="ciphertext">Ciphertext:</label>
+                <input type="text" id="ciphertext" >
+            </div>
+            
+            <div class="input-group">
+                <label for="key">Key (space or comma separated):</label>
+                <input type="text" id="key" >
+            </div>
+            
+            <button onclick="decrypt()">Decrypt Message</button>
+            
+            <div class="stage">
+                <h3>Stage 1: Ciphertext Symbol to Letter Pair</h3>
+                <div id="stage1-result"></div>
+            </div>
+            
+            <div class="stage">
+                <h3>Stage 2: Letter Pair to Hexadecimal</h3>
+                <div id="stage2-result"></div>
+            </div>
+            
+            <div class="stage">
+                <h3>Stage 3: Inverse S-Box (XOR with A5)</h3>
+                <div id="stage3-result"></div>
+            </div>
+            
+            <div class="stage">
+                <h3>Stage 4: ASCII Interpretation</h3>
+                <div id="stage4-result"></div>
+            </div>
+            
+            <div class="final-result">
+                <h3>Final Decrypted Message:</h3>
+                <div id="final-result"></div>
+            </div>
+        </div>
+
+        <!-- ENCRYPTION MODE -->
+        <div id="encrypt-mode" class="mode-content">
+            <div class="input-group">
+                <label for="plaintext">Plaintext Message:</label>
+                <textarea id="plaintext">Hello World!</textarea>
+            </div>
+            
+            <div class="input-group">
+                <label>Key Options:</label>
+                <div class="key-options">
+                    <button class="key-option-btn active" onclick="setKeyOption('auto')">Auto-generate Key</button>
+                    <button class="key-option-btn" onclick="setKeyOption('manual')">Use Custom Key</button>
+                </div>
+            </div>
+            
+            <div class="input-group" id="custom-key-group" style="display: none;">
+                <label for="encrypt-key">Custom Key (space or comma separated):</label>
+                <input type="text" id="encrypt-key" placeholder="3,3,2,3,3,2,3,3,2,3,3">
+                <div class="info">Note: If message is longer than key, key will be repeated</div>
+            </div>
+            
+            <button onclick="encrypt()">Encrypt Message</button>
+            
+            <div class="stage">
+                <h3>Stage 1: ASCII to Hexadecimal</h3>
+                <div id="encrypt-stage1-result"></div>
+            </div>
+            
+            <div class="stage">
+                <h3>Stage 2: S-Box (XOR with A5)</h3>
+                <div id="encrypt-stage2-result"></div>
+            </div>
+            
+            <div class="stage">
+                <h3>Stage 3: Hexadecimal to Letter Pair</h3>
+                <div id="encrypt-stage3-result"></div>
+            </div>
+            
+            <div class="stage">
+                <h3>Stage 4: Letter Pair to Ciphertext Symbol</h3>
+                <div id="encrypt-stage4-result"></div>
+            </div>
+            
+            <div class="key-result">
+                <h3>Generated Key (save this for decryption):</h3>
+                <div id="encrypt-key-result"></div>
+                <button class="copy-btn" onclick="copyToClipboard('encrypt-key-result')">Copy Key</button>
+            </div>
+            
+            <div class="final-result">
+                <h3>Final Encrypted Ciphertext:</h3>
+                <div id="encrypt-final-result"></div>
+                <button class="copy-btn" onclick="copyToClipboard('encrypt-final-result')">Copy Ciphertext</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Extended lookup tables for full alphabet and common symbols
+        const stage1Table = {
+            // Original symbols
+            '_': {3: 'BH', 2: 'ZQ'},
+            'X': {3: 'LH', 2: 'MM'},
+            '5': {3: 'YN', 2: 'LI'},
+            'J': {3: 'PH', 2: 'EE'},
+            'h': {3: 'PD', 2: 'FF'},
+            '2': {3: 'HD', 2: 'AK'},
+            '9': {3: 'PP', 2: 'VR'},
+            'b': {3: 'PN', 2: 'QS'},
+            'L': {3: 'YL', 2: 'PM'},
+            '4': {3: 'PL', 2: 'CQ'},
+            'I': {3: 'PE', 2: 'XR'},
+            
+            // Uppercase letters A-Z
+            'A': {3: 'AA', 2: 'AB'},
+            'B': {3: 'AC', 2: 'AD'},
+            'C': {3: 'AE', 2: 'AF'},
+            'D': {3: 'AG', 2: 'AH'},
+            'E': {3: 'AI', 2: 'AJ'},
+            'F': {3: 'AK', 2: 'AL'},
+            'G': {3: 'AM', 2: 'AN'},
+            'H': {3: 'AO', 2: 'AP'},
+            'I': {3: 'AQ', 2: 'AR'},
+            'J': {3: 'AS', 2: 'AT'},
+            'K': {3: 'AU', 2: 'AV'},
+            'L': {3: 'AW', 2: 'AX'},
+            'M': {3: 'AY', 2: 'AZ'},
+            'N': {3: 'BA', 2: 'BB'},
+            'O': {3: 'BC', 2: 'BD'},
+            'P': {3: 'BE', 2: 'BF'},
+            'Q': {3: 'BG', 2: 'BH'},
+            'R': {3: 'BI', 2: 'BJ'},
+            'S': {3: 'BK', 2: 'BL'},
+            'T': {3: 'BM', 2: 'BN'},
+            'U': {3: 'BO', 2: 'BP'},
+            'V': {3: 'BQ', 2: 'BR'},
+            'W': {3: 'BS', 2: 'BT'},
+            'X': {3: 'BU', 2: 'BV'},
+            'Y': {3: 'BW', 2: 'BX'},
+            'Z': {3: 'BY', 2: 'BZ'},
+            
+            // Lowercase letters a-z
+            'a': {3: 'CA', 2: 'CB'},
+            'b': {3: 'CC', 2: 'CD'},
+            'c': {3: 'CE', 2: 'CF'},
+            'd': {3: 'CG', 2: 'CH'},
+            'e': {3: 'CI', 2: 'CJ'},
+            'f': {3: 'CK', 2: 'CL'},
+            'g': {3: 'CM', 2: 'CN'},
+            'h': {3: 'CO', 2: 'CP'},
+            'i': {3: 'CQ', 2: 'CR'},
+            'j': {3: 'CS', 2: 'CT'},
+            'k': {3: 'CU', 2: 'CV'},
+            'l': {3: 'CW', 2: 'CX'},
+            'm': {3: 'CY', 2: 'CZ'},
+            'n': {3: 'DA', 2: 'DB'},
+            'o': {3: 'DC', 2: 'DD'},
+            'p': {3: 'DE', 2: 'DF'},
+            'q': {3: 'DG', 2: 'DH'},
+            'r': {3: 'DI', 2: 'DJ'},
+            's': {3: 'DK', 2: 'DL'},
+            't': {3: 'DM', 2: 'DN'},
+            'u': {3: 'DO', 2: 'DP'},
+            'v': {3: 'DQ', 2: 'DR'},
+            'w': {3: 'DS', 2: 'DT'},
+            'x': {3: 'DU', 2: 'DV'},
+            'y': {3: 'DW', 2: 'DX'},
+            'z': {3: 'DY', 2: 'DZ'},
+            
+            // Numbers 0-9
+            '0': {3: 'EA', 2: 'EB'},
+            '1': {3: 'EC', 2: 'ED'},
+            '2': {3: 'EE', 2: 'EF'},
+            '3': {3: 'EG', 2: 'EH'},
+            '4': {3: 'EI', 2: 'EJ'},
+            '5': {3: 'EK', 2: 'EL'},
+            '6': {3: 'EM', 2: 'EN'},
+            '7': {3: 'EO', 2: 'EP'},
+            '8': {3: 'EQ', 2: 'ER'},
+            '9': {3: 'ES', 2: 'ET'},
+            
+            // Special characters
+            ' ': {3: 'EU', 2: 'EV'},  // Space
+            '!': {3: 'EW', 2: 'EX'},
+            '"': {3: 'EY', 2: 'EZ'},
+            '#': {3: 'FA', 2: 'FB'},
+            '$': {3: 'FC', 2: 'FD'},
+            '%': {3: 'FE', 2: 'FF'},
+            '&': {3: 'FG', 2: 'FH'},
+            "'": {3: 'FI', 2: 'FJ'},
+            '(': {3: 'FK', 2: 'FL'},
+            ')': {3: 'FM', 2: 'FN'},
+            '*': {3: 'FO', 2: 'FP'},
+            '+': {3: 'FQ', 2: 'FR'},
+            ',': {3: 'FS', 2: 'FT'},
+            '-': {3: 'FU', 2: 'FV'},
+            '.': {3: 'FW', 2: 'FX'},
+            '/': {3: 'FY', 2: 'FZ'},
+            ':': {3: 'GA', 2: 'GB'},
+            ';': {3: 'GC', 2: 'GD'},
+            '<': {3: 'GE', 2: 'GF'},
+            '=': {3: 'GG', 2: 'GH'},
+            '>': {3: 'GI', 2: 'GJ'},
+            '?': {3: 'GK', 2: 'GL'},
+            '@': {3: 'GM', 2: 'GN'},
+            '[': {3: 'GO', 2: 'GP'},
+            '\\': {3: 'GQ', 2: 'GR'},
+            ']': {3: 'GS', 2: 'GT'},
+            '^': {3: 'GU', 2: 'GV'},
+            '_': {3: 'GW', 2: 'GX'},
+            '`': {3: 'GY', 2: 'GZ'},
+            '{': {3: 'HA', 2: 'HB'},
+            '|': {3: 'HC', 2: 'HD'},
+            '}': {3: 'HE', 2: 'HF'},
+            '~': {3: 'HG', 2: 'HH'}
+        };
+
+        // Extended stage2Table with all possible letter pairs
+        const stage2Table = {
+            // Original pairs
+            'BH': 'E4', 'PE': 'C1', 'LI': '85', 'PL': 'C8', 'PD': 'C0',
+            'PM': 'C9', 'PP': 'CC', 'PN': 'CA', 'AK': 'D7', 'PH': 'C4',
+            'LH': '84', 'RF': '7E', 'BR': 'E9', 'ND': 'B7', 'JA': '6F',
+            'CL': 'A3', 'LE': 'A7', 'DG': 'C3', 'OB': '89', 'GP': '76',
+            'YN': '85', 'HD': 'D7', 'YL': 'C9', 'EE': '85', 'FF': 'C0',
+            'VR': 'CC', 'QS': 'CA', 'ZQ': 'E4', 'MM': '84', 'CQ': 'C8',
+            'XR': 'C1',
+            
+            // Uppercase letters A-Z
+            'AA': '41', 'AB': '42', 'AC': '43', 'AD': '44', 'AE': '45', 'AF': '46',
+            'AG': '47', 'AH': '48', 'AI': '49', 'AJ': '4A', 'AK': '4B', 'AL': '4C',
+            'AM': '4D', 'AN': '4E', 'AO': '4F', 'AP': '50', 'AQ': '51', 'AR': '52',
+            'AS': '53', 'AT': '54', 'AU': '55', 'AV': '56', 'AW': '57', 'AX': '58',
+            'AY': '59', 'AZ': '5A', 'BA': '5B', 'BB': '5C', 'BC': '5D', 'BD': '5E',
+            'BE': '5F', 'BF': '60', 'BG': '61', 'BH': '62', 'BI': '63', 'BJ': '64',
+            'BK': '65', 'BL': '66', 'BM': '67', 'BN': '68', 'BO': '69', 'BP': '6A',
+            'BQ': '6B', 'BR': '6C', 'BS': '6D', 'BT': '6E', 'BU': '6F', 'BV': '70',
+            'BW': '71', 'BX': '72', 'BY': '73', 'BZ': '74',
+            
+            // Lowercase letters a-z
+            'CA': '75', 'CB': '76', 'CC': '77', 'CD': '78', 'CE': '79', 'CF': '7A',
+            'CG': '7B', 'CH': '7C', 'CI': '7D', 'CJ': '7E', 'CK': '7F', 'CL': '80',
+            'CM': '81', 'CN': '82', 'CO': '83', 'CP': '84', 'CQ': '85', 'CR': '86',
+            'CS': '87', 'CT': '88', 'CU': '89', 'CV': '8A', 'CW': '8B', 'CX': '8C',
+            'CY': '8D', 'CZ': '8E', 'DA': '8F', 'DB': '90', 'DC': '91', 'DD': '92',
+            'DE': '93', 'DF': '94', 'DG': '95', 'DH': '96', 'DI': '97', 'DJ': '98',
+            'DK': '99', 'DL': '9A', 'DM': '9B', 'DN': '9C', 'DO': '9D', 'DP': '9E',
+            'DQ': '9F', 'DR': 'A0', 'DS': 'A1', 'DT': 'A2', 'DU': 'A3', 'DV': 'A4',
+            'DW': 'A5', 'DX': 'A6', 'DY': 'A7', 'DZ': 'A8',
+            
+            // Numbers 0-9
+            'EA': 'A9', 'EB': 'AA', 'EC': 'AB', 'ED': 'AC', 'EE': 'AD', 'EF': 'AE',
+            'EG': 'AF', 'EH': 'B0', 'EI': 'B1', 'EJ': 'B2', 'EK': 'B3', 'EL': 'B4',
+            'EM': 'B5', 'EN': 'B6', 'EO': 'B7', 'EP': 'B8', 'EQ': 'B9', 'ER': 'BA',
+            'ES': 'BB', 'ET': 'BC',
+            
+            // Special characters
+            'EU': 'BD', 'EV': 'BE', // Space
+            'EW': 'BF', 'EX': 'C0', // !
+            'EY': 'C1', 'EZ': 'C2', // "
+            'FA': 'C3', 'FB': 'C4', // #
+            'FC': 'C5', 'FD': 'C6', // $
+            'FE': 'C7', 'FF': 'C8', // %
+            'FG': 'C9', 'FH': 'CA', // &
+            'FI': 'CB', 'FJ': 'CC', // '
+            'FK': 'CD', 'FL': 'CE', // (
+            'FM': 'CF', 'FN': 'D0', // )
+            'FO': 'D1', 'FP': 'D2', // *
+            'FQ': 'D3', 'FR': 'D4', // +
+            'FS': 'D5', 'FT': 'D6', // ,
+            'FU': 'D7', 'FV': 'D8', // -
+            'FW': 'D9', 'FX': 'DA', // .
+            'FY': 'DB', 'FZ': 'DC', // /
+            'GA': 'DD', 'GB': 'DE', // :
+            'GC': 'DF', 'GD': 'E0', // ;
+            'GE': 'E1', 'GF': 'E2', // <
+            'GG': 'E3', 'GH': 'E4', // =
+            'GI': 'E5', 'GJ': 'E6', // >
+            'GK': 'E7', 'GL': 'E8', // ?
+            'GM': 'E9', 'GN': 'EA', // @
+            'GO': 'EB', 'GP': 'EC', // [
+            'GQ': 'ED', 'GR': 'EE', // \
+            'GS': 'EF', 'GT': 'F0', // ]
+            'GU': 'F1', 'GV': 'F2', // ^
+            'GW': 'F3', 'GX': 'F4', // _
+            'GY': 'F5', 'GZ': 'F6', // `
+            'HA': 'F7', 'HB': 'F8', // {
+            'HC': 'F9', 'HD': 'FA', // |
+            'HE': 'FB', 'HF': 'FC', // }
+            'HG': 'FD', 'HH': 'FE'  // ~
+        };
+
+        // Create complete reverse lookup tables for encryption
+        const hexToLetterPair = {};
+        for (const [pair, hex] of Object.entries(stage2Table)) {
+            hexToLetterPair[hex] = pair;
+        }
+
+        // Create complete mapping from letter pairs to symbols with keys
+        const letterPairToSymbols = {};
+        for (const [symbol, keys] of Object.entries(stage1Table)) {
+            for (const [key, pair] of Object.entries(keys)) {
+                if (!letterPairToSymbols[pair]) {
+                    letterPairToSymbols[pair] = [];
+                }
+                letterPairToSymbols[pair].push({
+                    symbol: symbol,
+                    key: parseInt(key)
+                });
+            }
+        }
+
+        const hexToBinary = {
+            '0': '0000', '1': '0001', '2': '0010', '3': '0011',
+            '4': '0100', '5': '0101', '6': '0110', '7': '0111',
+            '8': '1000', '9': '1001', 'A': '1010', 'B': '1011',
+            'C': '1100', 'D': '1101', 'E': '1110', 'F': '1111'
+        };
+
+        const binaryToHex = {
+            '0000': '0', '0001': '1', '0010': '2', '0011': '3',
+            '0100': '4', '0101': '5', '0110': '6', '0111': '7',
+            '1000': '8', '1001': '9', '1010': 'A', '1011': 'B',
+            '1100': 'C', '1101': 'D', '1110': 'E', '1111': 'F'
+        };
+
+        let keyOption = 'auto';
+
+        // Mode switching
+        function switchMode(mode) {
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.mode-content').forEach(content => content.classList.remove('active'));
+            
+            document.querySelector(`.mode-btn[onclick="switchMode('${mode}')"]`).classList.add('active');
+            document.getElementById(`${mode}-mode`).classList.add('active');
+        }
+
+        function setKeyOption(option) {
+            keyOption = option;
+            document.querySelectorAll('.key-option-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (option === 'manual') {
+                document.getElementById('custom-key-group').style.display = 'block';
+            } else {
+                document.getElementById('custom-key-group').style.display = 'none';
+            }
+        }
+
+        function generateRandomKey(length) {
+            const keyPatterns = [
+                [3, 3, 2],
+                [3, 2, 3],
+                [2, 3, 3]
+            ];
+            
+            const pattern = keyPatterns[Math.floor(Math.random() * keyPatterns.length)];
+            let key = [];
+            
+            while (key.length < length) {
+                key.push(...pattern);
+            }
+            
+            return key.slice(0, length);
+        }
+
+        function copyToClipboard(elementId) {
+            const element = document.getElementById(elementId);
+            const text = element.textContent || element.innerText;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied to clipboard!');
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+            });
+        }
+
+        // DECRYPTION FUNCTIONS
+        function stage1(ciphertext, key) {
+            const results = [];
+            let html = '<table><tr><th>Position</th><th>Symbol</th><th>Key</th><th>Letter Pair</th></tr>';
+            let errors = [];
+            
+            for (let i = 0; i < ciphertext.length; i++) {
+                const symbol = ciphertext[i];
+                const keyVal = key[i];
+                
+                if (!stage1Table[symbol]) {
+                    errors.push(`Symbol '${symbol}' not found in Stage 1 table`);
+                    results.push('??');
+                    html += `<tr>
+                        <td>${i + 1}</td>
+                        <td>${symbol}</td>
+                        <td>${keyVal}</td>
+                        <td style="color: red"><strong>NOT FOUND</strong></td>
+                    </tr>`;
+                    continue;
+                }
+                
+                if (!stage1Table[symbol][keyVal]) {
+                    errors.push(`Key value ${keyVal} not valid for symbol '${symbol}'`);
+                    results.push('??');
+                    html += `<tr>
+                        <td>${i + 1}</td>
+                        <td>${symbol}</td>
+                        <td>${keyVal}</td>
+                        <td style="color: red"><strong>INVALID KEY</strong></td>
+                    </tr>`;
+                    continue;
+                }
+                
+                const letterPair = stage1Table[symbol][keyVal];
+                results.push(letterPair);
+                html += `<tr>
+                    <td>${i + 1}</td>
+                    <td>${symbol}</td>
+                    <td>${keyVal}</td>
+                    <td><strong>${letterPair}</strong></td>
+                </tr>`;
+            }
+            
+            html += '</table>';
+            
+            if (errors.length > 0) {
+                html = `<div class="error"><strong>Errors found:</strong><br>${errors.join('<br>')}</div>` + html;
+            }
+            
+            return { results, html, errors };
+        }
+
+        function stage2(letterPairs) {
+            const results = [];
+            let html = '<table><tr><th>Position</th><th>Letter Pair</th><th>Hex Value</th></tr>';
+            let errors = [];
+            
+            for (let i = 0; i < letterPairs.length; i++) {
+                const pair = letterPairs[i];
+                
+                if (pair === '??') {
+                    results.push('??');
+                    html += `<tr>
+                        <td>${i + 1}</td>
+                        <td>${pair}</td>
+                        <td style="color: red"><strong>SKIPPED</strong></td>
+                    </tr>`;
+                    continue;
+                }
+                
+                const hexValue = stage2Table[pair];
+                
+                if (!hexValue) {
+                    errors.push(`Letter pair '${pair}' not found in Stage 2 table`);
+                    results.push('??');
+                    html += `<tr>
+                        <td>${i + 1}</td>
+                        <td>${pair}</td>
+                        <td style="color: red"><strong>NOT FOUND</strong></td>
+                    </tr>`;
+                    continue;
+                }
+                
+                results.push(hexValue);
+                html += `<tr>
+                    <td>${i + 1}</td>
+                    <td>${pair}</td>
+                    <td><strong>${hexValue}</strong></td>
+                </tr>`;
+            }
+            
+            html += '</table>';
+            
+            if (errors.length > 0) {
+                html = `<div class="error"><strong>Errors found:</strong><br>${errors.join('<br>')}</div>` + html;
+            }
+            
+            return { results, html, errors };
+        }
+
+        function stage3(hexValues) {
+            const results = [];
+            let html = '<table><tr><th>Position</th><th>Hex Value</th><th>Binary</th><th>A5 Binary</th><th>XOR Result Binary</th><th>XOR Result Hex</th></tr>';
+            
+            const A5Binary = '10100101';
+            
+            for (let i = 0; i < hexValues.length; i++) {
+                const hex = hexValues[i];
+                
+                if (hex === '??') {
+                    results.push('??');
+                    html += `<tr>
+                        <td>${i + 1}</td>
+                        <td>${hex}</td>
+                        <td colspan="4" style="color: red"><strong>SKIPPED</strong></td>
+                    </tr>`;
+                    continue;
+                }
+                
+                const binary1 = hexToBinary[hex[0]] + hexToBinary[hex[1]];
+                
+                let xorBinary = '';
+                for (let j = 0; j < 8; j++) {
+                    const bit1 = parseInt(binary1[j]);
+                    const bit2 = parseInt(A5Binary[j]);
+                    xorBinary += (bit1 ^ bit2).toString();
+                }
+                
+                const xorHex = binaryToHex[xorBinary.substring(0, 4)] + binaryToHex[xorBinary.substring(4, 8)];
+                
+                results.push(xorHex);
+                html += `<tr>
+                    <td>${i + 1}</td>
+                    <td>${hex}</td>
+                    <td>${binary1}</td>
+                    <td>${A5Binary}</td>
+                    <td>${xorBinary}</td>
+                    <td><strong>${xorHex}</strong></td>
+                </tr>`;
+            }
+            
+            html += '</table>';
+            return { results, html };
+        }
+
+        function stage4(hexValues) {
+            const results = [];
+            let html = '<table><tr><th>Position</th><th>Hex Value</th><th>Decimal</th><th>ASCII Character</th></tr>';
+            
+            let finalMessage = '';
+            
+            for (let i = 0; i < hexValues.length; i++) {
+                const hex = hexValues[i];
+                
+                if (hex === '??') {
+                    results.push('?');
+                    finalMessage += '?';
+                    html += `<tr>
+                        <td>${i + 1}</td>
+                        <td>${hex}</td>
+                        <td>-</td>
+                        <td style="color: red"><strong>ERROR</strong></td>
+                    </tr>`;
+                    continue;
+                }
+                
+                const decimal = parseInt(hex, 16);
+                const char = String.fromCharCode(decimal);
+                
+                results.push(char);
+                finalMessage += char;
+                
+                let displayChar = char;
+                if (char === ' ') displayChar = '[SPACE]';
+                else if (char.charCodeAt(0) < 32) displayChar = `[CTRL:${char.charCodeAt(0)}]`;
+                
+                html += `<tr>
+                    <td>${i + 1}</td>
+                    <td>${hex}</td>
+                    <td>${decimal}</td>
+                    <td><strong>${displayChar}</strong></td>
+                </tr>`;
+            }
+            
+            html += '</table>';
+            return { results, finalMessage, html };
+        }
+
+        function decrypt() {
+            const ciphertext = document.getElementById('ciphertext').value;
+            const keyInput = document.getElementById('key').value;
+            
+            const key = keyInput.split(/[\s,]+/).filter(x => x).map(Number);
+            
+            if (ciphertext.length !== key.length) {
+                alert(`Error: Ciphertext length (${ciphertext.length}) doesn't match key length (${key.length})`);
+                return;
+            }
+
+            const stage1Result = stage1(ciphertext, key);
+            document.getElementById('stage1-result').innerHTML = stage1Result.html;
+
+            const stage2Result = stage2(stage1Result.results);
+            document.getElementById('stage2-result').innerHTML = stage2Result.html;
+
+            const stage3Result = stage3(stage2Result.results);
+            document.getElementById('stage3-result').innerHTML = stage3Result.html;
+
+            const stage4Result = stage4(stage3Result.results);
+            document.getElementById('stage4-result').innerHTML = stage4Result.html;
+
+            document.getElementById('final-result').innerHTML = 
+                `<div class="result-box">"${stage4Result.finalMessage}"</div>`;
+        }
+
+        // ENCRYPTION FUNCTIONS
+        function encryptStage1(plaintext) {
+            const results = [];
+            let html = '<table><tr><th>Position</th><th>Character</th><th>ASCII Decimal</th><th>Hex Value</th></tr>';
+            
+            for (let i = 0; i < plaintext.length; i++) {
+                const char = plaintext[i];
+                const decimal = char.charCodeAt(0);
+                const hex = decimal.toString(16).toUpperCase().padStart(2, '0');
+                
+                results.push(hex);
+                html += `<tr>
+                    <td>${i + 1}</td>
+                    <td><strong>${char === ' ' ? '[SPACE]' : char}</strong></td>
+                    <td>${decimal}</td>
+                    <td><strong>${hex}</strong></td>
+                </tr>`;
+            }
+            
+            html += '</table>';
+            return { results, html };
+        }
+
+        function encryptStage2(hexValues) {
+            const results = [];
+            let html = '<table><tr><th>Position</th><th>Hex Value</th><th>Binary</th><th>A5 Binary</th><th>XOR Result Binary</th><th>XOR Result Hex</th></tr>';
+            
+            const A5Binary = '10100101';
+            
+            for (let i = 0; i < hexValues.length; i++) {
+                const hex = hexValues[i];
+                const binary1 = hexToBinary[hex[0]] + hexToBinary[hex[1]];
+                
+                let xorBinary = '';
+                for (let j = 0; j < 8; j++) {
+                    const bit1 = parseInt(binary1[j]);
+                    const bit2 = parseInt(A5Binary[j]);
+                    xorBinary += (bit1 ^ bit2).toString();
+                }
+                
+                const xorHex = binaryToHex[xorBinary.substring(0, 4)] + binaryToHex[xorBinary.substring(4, 8)];
+                
+                results.push(xorHex);
+                html += `<tr>
+                    <td>${i + 1}</td>
+                    <td>${hex}</td>
+                    <td>${binary1}</td>
+                    <td>${A5Binary}</td>
+                    <td>${xorBinary}</td>
+                    <td><strong>${xorHex}</strong></td>
+                </tr>`;
+            }
+            
+            html += '</table>';
+            return { results, html };
+        }
+
+        function encryptStage3(hexValues) {
+            const results = [];
+            let html = '<table><tr><th>Position</th><th>Hex Value</th><th>Letter Pair</th></tr>';
+            let errors = [];
+            
+            for (let i = 0; i < hexValues.length; i++) {
+                const hex = hexValues[i];
+                const letterPair = hexToLetterPair[hex];
+                
+                if (!letterPair) {
+                    errors.push(`Hex value '${hex}' not found in reverse lookup table`);
+                    results.push('??');
+                    html += `<tr>
+                        <td>${i + 1}</td>
+                        <td>${hex}</td>
+                        <td style="color: red"><strong>NOT FOUND</strong></td>
+                    </tr>`;
+                    continue;
+                }
+                
+                results.push(letterPair);
+                html += `<tr>
+                    <td>${i + 1}</td>
+                    <td>${hex}</td>
+                    <td><strong>${letterPair}</strong></td>
+                </tr>`;
+            }
+            
+            html += '</table>';
+            
+            if (errors.length > 0) {
+                html = `<div class="error"><strong>Errors found:</strong><br>${errors.join('<br>')}</div>` + html;
+            }
+            
+            return { results, html, errors };
+        }
+
+        function encryptStage4(letterPairs, key) {
+            const results = [];
+            let html = '<table><tr><th>Position</th><th>Letter Pair</th><th>Required Key</th><th>Available Options</th><th>Selected Symbol</th></tr>';
+            let errors = [];
+            
+            let ciphertext = '';
+            let finalKey = [];
+            
+            for (let i = 0; i < letterPairs.length; i++) {
+                const pair = letterPairs[i];
+                const requiredKey = key[i];
+                
+                if (pair === '??') {
+                    results.push('?');
+                    ciphertext += '?';
+                    finalKey.push('?');
+                    html += `<tr>
+                        <td>${i + 1}</td>
+                        <td>${pair}</td>
+                        <td>${requiredKey}</td>
+                        <td>-</td>
+                        <td style="color: red"><strong>ERROR</strong></td>
+                    </tr>`;
+                    continue;
+                }
+                
+                const availableSymbols = letterPairToSymbols[pair];
+                
+                if (!availableSymbols || availableSymbols.length === 0) {
+                    errors.push(`No symbols found for letter pair '${pair}'`);
+                    results.push('?');
+                    ciphertext += '?';
+                    finalKey.push('?');
+                    html += `<tr>
+                        <td>${i + 1}</td>
+                        <td>${pair}</td>
+                        <td>${requiredKey}</td>
+                        <td>-</td>
+                        <td style="color: red"><strong>NO SYMBOLS</strong></td>
+                    </tr>`;
+                    continue;
+                }
+                
+                // Try to find exact key match first
+                let selectedSymbol = null;
+                for (const symbolInfo of availableSymbols) {
+                    if (symbolInfo.key === requiredKey) {
+                        selectedSymbol = symbolInfo;
+                        break;
+                    }
+                }
+                
+                // If no exact match, use the first available symbol and adjust the key
+                if (!selectedSymbol) {
+                    selectedSymbol = availableSymbols[0];
+                    errors.push(`No symbol with key ${requiredKey} for pair '${pair}'. Using key ${selectedSymbol.key} instead.`);
+                }
+                
+                results.push(selectedSymbol.symbol);
+                ciphertext += selectedSymbol.symbol;
+                finalKey.push(selectedSymbol.key);
+                
+                const optionsText = availableSymbols.map(s => `${s.symbol}(${s.key})`).join(', ');
+                
+                html += `<tr>
+                    <td>${i + 1}</td>
+                    <td>${pair}</td>
+                    <td>${requiredKey}</td>
+                    <td>${optionsText}</td>
+                    <td><strong>${selectedSymbol.symbol}</strong> (key: ${selectedSymbol.key})</td>
+                </tr>`;
+            }
+            
+            html += '</table>';
+            
+            if (errors.length > 0) {
+                html = `<div class="error"><strong>Notes:</strong><br>${errors.join('<br>')}</div>` + html;
+            }
+            
+            return { results, ciphertext, html, key: finalKey };
+        }
+
+        function encrypt() {
+            const plaintext = document.getElementById('plaintext').value;
+            
+            let key;
+            if (keyOption === 'auto') {
+                key = generateRandomKey(plaintext.length);
+            } else {
+                const keyInput = document.getElementById('encrypt-key').value;
+                key = keyInput.split(/[\s,]+/).filter(x => x).map(Number);
+                
+                if (key.length === 0) {
+                    alert('Please enter a valid key');
+                    return;
+                }
+                
+                // Extend key if plaintext is longer than key
+                if (plaintext.length > key.length) {
+                    const originalKey = [...key];
+                    while (key.length < plaintext.length) {
+                        key.push(...originalKey);
+                    }
+                    key = key.slice(0, plaintext.length);
+                }
+            }
+
+            const stage1Result = encryptStage1(plaintext);
+            document.getElementById('encrypt-stage1-result').innerHTML = stage1Result.html;
+
+            const stage2Result = encryptStage2(stage1Result.results);
+            document.getElementById('encrypt-stage2-result').innerHTML = stage2Result.html;
+
+            const stage3Result = encryptStage3(stage2Result.results);
+            document.getElementById('encrypt-stage3-result').innerHTML = stage3Result.html;
+
+            const stage4Result = encryptStage4(stage3Result.results, key);
+            document.getElementById('encrypt-stage4-result').innerHTML = stage4Result.html;
+
+            // Display generated key and ciphertext
+            document.getElementById('encrypt-key-result').innerHTML = 
+                `<div class="result-box">${stage4Result.key.join(', ')}</div>`;
+            document.getElementById('encrypt-final-result').innerHTML = 
+                `<div class="result-box">${stage4Result.ciphertext}</div>`;
+        }
+
+        // Initialize
+        window.onload = function() {
+            decrypt(); // Show decryption by default
+        };
+    </script>
+</body>
+</html>
